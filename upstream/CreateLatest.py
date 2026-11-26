@@ -23,13 +23,12 @@ VERSIONS = {
     'hyw': '1.2.0',
     'ikun': '22',
     'jiexiang': '2.3.0',
-    'lx': '7',
     'sixyin': '1.2.1',
     'suyin': '1',
     'juhe': '3',
     'qdy': '9.3',
     'qingliang': '2.1.0',
-    'xinghai': '3.2.18',
+    'xinghai': '3.2.20',
     'xinglan': '4.0.2',
     'yuningxi': '1.2.5'
 }
