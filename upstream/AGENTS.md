@@ -4,6 +4,7 @@
 
 ## 项目结构
 
+- `allinone/` - 本仓库自营合集音源，对用户展示为「仓库音源整合」（`source.json` 元数据、`src/` Provider 与调度器源码、`build.js` 生成版本文件）
 - `archive/` - 已归档的失效音源（仅留档，不再维护，请勿导入）
 - `changqing/` - 长青 SVIP 音源
 - `fish/` - fish_music 音源
@@ -21,6 +22,10 @@
 - `yuningxi/` - lx-玉宁熙-Pro 音源
 - `CreateLatest.py` - 更新 latest.js 的脚本
 - `probe.py` - 音源可用性探测脚本（本地打印表格，`--svg` 时生成报告图片）
+- `build_site.py` - 生成官网音源数据 `site/data.js` 并同步 `site/src/` 的脚本
+- `tools/playback-probe/` - 只读播控探测工具（`extract_lx_data.py` 夹具提取、`probe.mjs` Provider 榜/整脚本探测）
+- `site/` - 官网静态站点（`index.html`、生成的 `data.js` 与 `src/`），可直接部署到 Cloudflare Pages
+- `design-demos/` - 官网设计原型与设计记录（仅作参考，不参与部署）
 - `health-status` 分支 - 数据分支（orphan），仅存放 `status.svg` 报告与 `health-state.json` 探测状态
 
 ## 命令
@@ -50,9 +55,53 @@ python probe.py --svg status.svg # 额外把报告写成 SVG 图片
 
 ```bash
 python -m unittest discover -s tests
+node --test "allinone/tests/*.test.js" "tools/playback-probe/tests/*.test.mjs"
 ```
 
-使用标准库 `unittest`，核心用例不访问外网。
+核心用例使用标准库 `unittest` 与 Node 内置 `node:test` + 本地 mock HTTP 服务，不访问外网。
+
+### 构建聚合音源
+
+```bash
+node allinone/build.js
+python CreateLatest.py
+```
+
+- `node allinone/build.js` 由 `allinone/source.json` 与 `allinone/src/` 生成单个自包含的 `allinone/<version>.js`（无 `require`/`import`，含 `@preserve` 头部）；不要手工编辑生成文件
+- 版本号变更需同步 `CreateLatest.py` 的 `VERSIONS`，再由 `CreateLatest.py` 生成 `latest.js`
+- Provider 池与调度实现说明见 `allinone/src/`，探测命令与输出字段见 `tools/playback-probe/README.md`
+
+### 运行播控探测（只读本机洛雪数据）
+
+```bash
+python tools/playback-probe/extract_lx_data.py --out ./fixture.json
+node tools/playback-probe/probe.mjs --mode=provider --fixtures ./fixture.json --quality 320k --rounds 2
+node tools/playback-probe/probe.mjs --mode=script --fixtures ./fixture.json --quality 320k --rounds 2
+```
+
+- 只读读取本机洛雪 `LxDatas`（`user_api.json`、`lx.data.db`），不会修改洛雪配置或数据；结果默认写入系统临时目录，不自动提交
+- 真实播控探测由显式命令触发，不并入 `probe.py` 的每日主机探测工作流；参数与输出字段见 `tools/playback-probe/README.md`
+
+### 生成官网数据
+
+```bash
+python build_site.py
+```
+
+- 扫描根级 `*/latest.js` 头部 `@name` / `@version` / `@author`，合并 `build_site.py` 中的中英文显示名与作者覆盖表，生成 `site/data.js`
+- 同时把根级 `*/latest.js` 复制到 `site/src/<目录>/latest.js`（清理已不存在的音源目录），供 `站点域名/src/<目录>/latest.js` 在线导入；官网的「本站链接」按当前访问域名拼接该路径
+- 状态快照按 `--state <文件>` → 本地 `.health-state.json` → `git show origin/health-status:health-state.json` → 全部 `na` 回退；可用 `--no-git` 跳过分支读取
+- 页面加载时会请求 `health-status` 分支的 `health-state.json` 刷新最新状态；请求失败或超时则保留 `site/data.js` 快照并显示其时间
+- 未登记在覆盖表内的新音源会回退使用头部 `@name` 与目录 ID，不会从官网消失
+
+### 部署官网
+
+官网可直接托管到 Cloudflare Pages：
+
+- 构建命令：留空
+- 构建输出目录：`site`
+- 修改音源或需要刷新快照后，在仓库根目录运行 `python build_site.py` 并提交 `site/data.js` 与 `site/src/`
+- 官网不依赖 `design-demos/`、Node 或前端构建工具；图标沿用页面 brand 三柱标记：`site/favicon.svg`、`site/apple-touch-icon.png`、`site/icon-192.png`、`site/icon-512.png`、`site/icon-maskable-512.png`，PWA 声明为 `site/manifest.json`
 
 ### 添加新版本
 
@@ -64,6 +113,7 @@ python -m unittest discover -s tests
 
 1. 完成"添加新版本"的三个步骤
 2. 在 `README.md` 的"在线导入"章节按音源名字母升序插入对应小节，格式为：小节标题上方添加显式锚点 `<a id="<目录名>"></a>`（锚点名与音源目录名一致，供"在线导入"章节内部跳转；可用性报告为图片，不依赖锚点），小节内含两个独立代码块（第一个为原始链接、第二个为加速链接，含义见章节开头说明）
+3. 运行 `python build_site.py` 更新 `site/data.js` 与 `site/src/`；如需补充英文显示名或作者展示名，在 `build_site.py` 的 `SOURCE_META` 中加入对应覆盖项
 
 ## 代码风格
 

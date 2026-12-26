@@ -4,7 +4,30 @@
 ## 在线导入
 
 > [!TIP]
-> 每种音源包含两个链接，第一个是GitHub原始链接，第二个是加速链接（供访问 GitHub 受限的用户使用）。
+> 下面每种音源包含两个链接，第一个是 GitHub 原始链接，第二个是加速链接（供访问 GitHub 受限的用户使用）。
+>
+> 也可以直接访问网站，按「本站链接」导入（站点分别托管在 Cloudflare Pages、Vercel 与 Netlify，内容随本仓库更新）：
+>
+> - https://lx-ms.pages.dev
+> - https://lx-ms.vercel.app
+> - https://lx-ms.netlify.app
+
+<a id="allinone"></a>
+### 仓库音源整合
+
+把本仓库可用的多个音源合成一个，装一个就行，不用再装一堆音源逐个试。
+
+它自己不存歌，播放时自动向多个来源要播放链接：哪个先给出能正常播放的链接就用哪个，某个来源不行会自动换下一个。
+
+当本仓库收录的来源失效、恢复或新增时，仓库音源整合会同步更新，重新导入最新链接即可用上新版。
+
+```
+https://raw.githubusercontent.com/pdone/lx-music-source/main/allinone/latest.js
+```
+
+```
+https://gh-proxy.org/raw.githubusercontent.com/pdone/lx-music-source/main/allinone/latest.js
+```
 
 <a id="changqing"></a>
 ### ChangQing
